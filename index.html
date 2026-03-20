@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>US Weather Stations · Radial Time</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #040408;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    width: 100vw;
+  }
+  canvas { display: block; }
+  #year-label {
+    position: fixed;
+    top: 32px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 18px;
+    color: rgba(255, 255, 255, 0.25);
+    letter-spacing: 0.15em;
+    pointer-events: none;
+    z-index: 10;
+  }
+  #loading {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.15);
+    z-index: 20;
+  }
+</style>
+</head>
+<body>
+
+<div id="year-label"></div>
+<div id="loading">loading stations...</div>
+<canvas id="canvas"></canvas>
+
+<script>
+(async function() {
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const yearLabel = document.getElementById('year-label');
+  const loadingEl = document.getElementById('loading');
+
+  // --- Sizing ---
+  let W, H;
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * devicePixelRatio;
+    canvas.height = H * devicePixelRatio;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // --- Load data ---
+  const resp = await fetch('stations_web.json');
+  const data = await resp.json();
+  loadingEl.style.display = 'none';
+
+  const stations = data.stations;
+  const N = data.n;
+  const layoutRadius = data.layout_radius;
+  const maxNodeR = data.max_node_r;
+  const yearMin = data.year_min;
+  const yearMax = data.year_max;
+
+  // Unpack into typed arrays
+  const sx = new Float32Array(N);
+  const sy = new Float32Array(N);
+  const sr = new Float32Array(N);
+  const sR = new Uint8Array(N);
+  const sG = new Uint8Array(N);
+  const sB = new Uint8Array(N);
+  const sYear = new Float32Array(N);
+
+  for (let i = 0; i < N; i++) {
+    const s = stations[i];
+    sx[i] = s[0]; sy[i] = s[1]; sr[i] = s[2];
+    sR[i] = s[3]; sG[i] = s[4]; sB[i] = s[5];
+    sYear[i] = s[6];
+  }
+
+  // --- Pre-compute extents for linear zoom ---
+  // First station's extent and final extent (all stations)
+  let globalMaxExtent = 0;
+  for (let i = 0; i < N; i++) {
+    const dist = Math.sqrt(sx[i] * sx[i] + sy[i] * sy[i]) + sr[i];
+    if (dist > globalMaxExtent) globalMaxExtent = dist;
+  }
+  const firstExtent = Math.sqrt(sx[0] * sx[0] + sy[0] * sy[0]) + sr[0];
+  const finalExtent = globalMaxExtent;
+
+  // --- Animation parameters ---
+  const ANIM_DURATION_MS = 45000;
+  const PADDING = 0.12;
+
+  // Time mapping: power < 1 = fast start, slow end (more time for the busy modern era)
+  function yearAtProgress(t) {
+    const exp = 0.5;
+    return yearMin + (yearMax - yearMin) * Math.pow(t, exp);
+  }
+
+  // --- Track visible stations ---
+  let visibleCount = 0;
+
+  // --- Animation loop ---
+  let startTime = null;
+  let animComplete = false;
+
+  function animate(timestamp) {
+    if (!startTime) startTime = timestamp;
+    const elapsed = timestamp - startTime;
+    const progress = Math.min(elapsed / ANIM_DURATION_MS, 1.0);
+    const currentYear = yearAtProgress(progress);
+
+    // Advance visible count
+    while (visibleCount < N && sYear[visibleCount] <= currentYear) {
+      visibleCount++;
+    }
+
+    // Update year label
+    yearLabel.textContent = Math.floor(currentYear);
+
+    // --- Strictly linear zoom: interpolate from first to final extent ---
+    const currentViewExtent = (firstExtent + (finalExtent - firstExtent) * progress) / (1 - PADDING);
+
+    // --- Transform: layout coords → screen pixels ---
+    const dpr = devicePixelRatio;
+    const canvasW = W * dpr;
+    const canvasH = H * dpr;
+    const fitSize = Math.min(canvasW, canvasH);
+    const scale = fitSize / (currentViewExtent * 2);
+    const cx = canvasW / 2;
+    const cy = canvasH / 2;
+
+    // Clear
+    ctx.fillStyle = '#040408';
+    ctx.fillRect(0, 0, canvasW, canvasH);
+
+    // Draw all visible stations
+    const screenLineWidth = 0.5 * dpr;
+
+    for (let i = 0; i < visibleCount; i++) {
+      const px = cx + sx[i] * scale;
+      const py = cy + sy[i] * scale;
+      const pr = sr[i] * scale;
+
+      if (pr < 0.3) continue;
+
+      ctx.beginPath();
+      ctx.arc(px, py, pr, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgb(${sR[i]},${sG[i]},${sB[i]})`;
+      ctx.lineWidth = screenLineWidth;
+      ctx.stroke();
+    }
+
+    if (progress < 1.0) {
+      requestAnimationFrame(animate);
+    } else {
+      animComplete = true;
+    }
+  }
+
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

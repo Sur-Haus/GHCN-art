@@ -1,0 +1,204 @@
+{
+  "@context": "https://schema.org/",
+  "@type": "Dataset",
+  "name": "GHCN Daily Weather Data",
+  "description": "# Abstract\n\nNOAA’s Global Historical Climatology Network (GHCN) is an integrated database of climate summaries from land surface stations across the globe that have been subjected to a common suite of quality assurance reviews.\n\n# Methodology\n\nThe process of integrating data from multiple sources into GHCNd takes place in three steps:\n\n1. Screening the source data for stations whose identity is unknown or questionable\n2. Classifying each station in a source dataset either as one that is already represented in GHCN-D or as a new site\n3. Mingling the data from the different sources\n\n%3C!-- --%3E\n\nThe process performs the first two of these steps whenever a new source dataset or additional stations become available, while the mingling of data is part of the automated processing that creates GHCNd on a regular basis.\n\n\n\n![ndp041_precip.gif](%3C/fileUploads/b50e5814-2d0e-4d0b-8d8e-ff8f7d9d88be%3E)**Screening the Source Data **\n\nA station within a source dataset is considered for inclusion in GHCNd if it meets all of the following conditions:\n\n- It can be identified with a name, latitude, and longitude contained in metadata provided as part of the source dataset or in standard station history information\n- Its record contains 100 or more values for at least one of the GHCNd elements\n- It does not fail the interstation duplicate check that compares records from all stations within a source dataset in order to identify cases in which more than 50% of a station's record is identical to the data from another station\n\n%3C!-- --%3E\n\n%3Cu%3E%3C/u%3E\n\n**Classifying Stations**\n\n\n\nThe next step is to determine for each station in the source dataset if data for the same location are already contained in GHCNd, or if the station represents a new site. Whenever possible, stations are matched on the basis of network affiliation and station identification number. If no match exists, then there is consultation from different networks for existing cross-referenced lists that identify the correspondence of station identification numbers.\n\n\n\nFor example, data for Alabaster Shelby County Airport, Alabama, USA, is stored under Cooperative station ID 010116 in NCEI's datasets 3200 and 3206 as well as in the data stream from the High Plains Regional Climate Center; they are combined into one GHCNd record based on the ID. In data set 3210 and the various sources for ASOS stations, however, the data for this location are stored under WBAN ID 53864 and must be matched with the corresponding Cooperative station ID using NCEI's Master Station History Record.\n\nA third approach is to match stations on the basis of their names and location. This strategy is more difficult to automate than the other two approaches because identification of multiple stations within the same city or town, with the same name and small differences in coordinates, can be the result of either differences in accuracy or the existence of multiple stations in close proximity to each other. As a result, the employment of the third approach is used only when stations cannot be matched on the basis of station identification numbers or cross-reference information. This is the case, for example, when there is a need for matching stations outside the U.S. whose data originate from the Global Summary of the Day dataset and from the International Collection.\n\n\n\n# Usage\n\nThe GHCN-Daily is an integrated database of daily climate summaries from land surface stations across the globe, and is comprised of daily climate records from over 100,000 stations in 180 countries and territories, and includes some data from every year since 1763. The data are obtained from more than 20 sources.\n\n\n\n**Bias Adjustment**\n\n\n\nUnlike [GHCNm](%3Chttp://www.ncdc.noaa.gov/ghcnm/v3.php%3E) , GHCNd does not contain adjustments for biases resulting from historical changes in instrumentation and observing practices. It should be noted that historically (and in general), the deployed stations providing daily summaries for the dataset were not designed to meet all of the desired standards for climate monitoring. Rather, the deployment of the stations was to meet the demands of agriculture, hydrology, weather forecasting, aviation, etc. Because GHCNd has not been homogenized to account for artifacts associated with the various eras in reporting practice at any particular station (i.e., for changes in systematic bias), users should consider whether or not the potential for changes in systematic bias might be important to their application. In addition, GHCNd and GHCNm are not internally consistent (i.e., GHCNm is not necessarily derived from the data in GHCNd) until the release of GHCNm version 4.\n\nFor a complete description of data variables available in this dataset, see NOAA’s [GHCN-D documentation.](%3Chttps://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily%3E)\n\n",
+  "url": "https://stanfordphs.redivis.com/datasets/mg94-6t8b2j4pk",
+  "sameAs": "https://stanfordphs.redivis.com/datasets/mg94-6t8b2j4pk",
+  "keywords": [
+    "climate",
+    "temperature",
+    "global",
+    "meteorological",
+    "precipitation",
+    "weather observation",
+    "station description",
+    "us state",
+    "observation station",
+    "country"
+  ],
+  "temporalCoverage": "1763-01-01/2022-12-31",
+  "spatialCoverage": {
+    "@type": "Place",
+    "geo": {
+      "@type": "GeoShape",
+      "box": "-90 -180 83.65000000000003 180"
+    }
+  },
+  "dateCreated": "2021-08-02T19:10:36.070Z",
+  "dateModified": "2022-04-14T17:41:56.919Z",
+  "version": "1.2",
+  "isAccessibleForFree": true,
+  "identifier": "https://doi.org/10.57761/h9ff-vy04",
+  "includedInDataCatalog": {
+    "@type": "DataCatalog",
+    "name": "Stanford Center for Population Health Sciences Data Portal",
+    "url": "https://stanfordphs.redivis.com/PHSData/datasets",
+    "isPartOf": {
+      "@context": "https://schema.org",
+      "@type": "DataCatalog",
+      "name": "Stanford University Data Farm",
+      "alternateName": "Stanford",
+      "description": "Stanford Data Farm, powered by Redivis, is Stanford's research data exploration tool for datasets, allowing for fast and highly efficient queries and extracts handled directly in the browser.",
+      "creator": {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Stanford University",
+        "alternateName": "Stanford",
+        "url": "https://stanford.redivis.com",
+        "sameAs": "https://stanford.redivis.com",
+        "identifier": "http://ror.org/00f54p054",
+        "description": "Stanford Data Farm, powered by Redivis, is Stanford's research data exploration tool for datasets, allowing for fast and highly efficient queries and extracts handled directly in the browser."
+      },
+      "url": "https://stanford.redivis.com/datasets",
+      "sameAs": "https://stanford.redivis.com/datasets"
+    }
+  },
+  "creator": {
+    "@type": "Organization",
+    "name": "Stanford Center for Population Health Sciences",
+    "url": "https://stanfordphs.redivis.com/PHSData",
+    "image": "https://rdvs.imgix.net/4bbd87fa-83f7-4194-9276-6021514c69db.png",
+    "logo": "https://rdvs.imgix.net/4bbd87fa-83f7-4194-9276-6021514c69db.png"
+  },
+  "hasPart": [
+    {
+      "@type": "Dataset",
+      "name": "Daily observations",
+      "description": "Daily observation data for each station, for all elements (observation types)",
+      "url": "https://stanfordphs.redivis.com/datasets/mg94-6t8b2j4pk/tables/xgnp-9n3mwpq7m?v=1.2",
+      "keywords": [
+        "weather observation"
+      ],
+      "temporalCoverage": "1763/2021",
+      "creator": {
+        "@type": "Organization",
+        "name": "Stanford Center for Population Health Sciences",
+        "url": "https://stanfordphs.redivis.com/PHSData",
+        "image": "https://rdvs.imgix.net/4bbd87fa-83f7-4194-9276-6021514c69db.png",
+        "logo": "https://rdvs.imgix.net/4bbd87fa-83f7-4194-9276-6021514c69db.png"
+      }
+    },
+    {
+      "@type": "Dataset",
+      "name": "Inventory",
+      "description": "Information about each element type at a given station, and the first / last year that the element was recorded",
+      "url": "https://stanfordphs.redivis.com/datasets/mg94-6t8b2j4pk/tables/8vbm-6wcy0x3gj?v=1.2",
+      "keywords": [
+        "station description"
+      ],
+      "temporalCoverage": "1763/2022",
+      "creator": {
+        "@type": "Organization",
+        "name": "Stanford Center for Population Health Sciences",
+        "url": "https://stanfordphs.redivis.com/PHSData",
+        "image": "https://rdvs.imgix.net/4bbd87fa-83f7-4194-9276-6021514c69db.png",
+        "logo": "https://rdvs.imgix.net/4bbd87fa-83f7-4194-9276-6021514c69db.png"
+      }
+    },
+    {
+      "@type": "Dataset",
+      "name": "States",
+      "description": "Maps US states by their FIPS code to common English name",
+      "url": "https://stanfordphs.redivis.com/datasets/mg94-6t8b2j4pk/tables/akcp-9vq7wgght?v=1.2",
+      "keywords": [
+        "us state"
+      ],
+      "creator": {
+        "@type": "Organization",
+        "name": "Stanford Center for Population Health Sciences",
+        "url": "https://stanfordphs.redivis.com/PHSData",
+        "image": "https://rdvs.imgix.net/4bbd87fa-83f7-4194-9276-6021514c69db.png",
+        "logo": "https://rdvs.imgix.net/4bbd87fa-83f7-4194-9276-6021514c69db.png"
+      }
+    },
+    {
+      "@type": "Dataset",
+      "name": "Stations",
+      "description": "Geographic information and other metadata (coordinates, elevation, name about each station",
+      "url": "https://stanfordphs.redivis.com/datasets/mg94-6t8b2j4pk/tables/w0e9-8jje2kp9b?v=1.2",
+      "keywords": [
+        "observation station"
+      ],
+      "creator": {
+        "@type": "Organization",
+        "name": "Stanford Center for Population Health Sciences",
+        "url": "https://stanfordphs.redivis.com/PHSData",
+        "image": "https://rdvs.imgix.net/4bbd87fa-83f7-4194-9276-6021514c69db.png",
+        "logo": "https://rdvs.imgix.net/4bbd87fa-83f7-4194-9276-6021514c69db.png"
+      }
+    },
+    {
+      "@type": "Dataset",
+      "name": "Countries",
+      "description": "Maps countries by their FIPS code to common English name",
+      "url": "https://stanfordphs.redivis.com/datasets/mg94-6t8b2j4pk/tables/233j-0jt1k4ap3?v=1.2",
+      "keywords": [
+        "country"
+      ],
+      "creator": {
+        "@type": "Organization",
+        "name": "Stanford Center for Population Health Sciences",
+        "url": "https://stanfordphs.redivis.com/PHSData",
+        "image": "https://rdvs.imgix.net/4bbd87fa-83f7-4194-9276-6021514c69db.png",
+        "logo": "https://rdvs.imgix.net/4bbd87fa-83f7-4194-9276-6021514c69db.png"
+      }
+    }
+  ],
+  "distribution": [
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "requiresSubscription": false,
+      "contentUrl": "https://stanfordphs.redivis.com/datasets/mg94-6t8b2j4pk/tables"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "application/jsonl",
+      "requiresSubscription": false,
+      "contentUrl": "https://stanfordphs.redivis.com/datasets/mg94-6t8b2j4pk/tables"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "avro",
+      "requiresSubscription": false,
+      "contentUrl": "https://stanfordphs.redivis.com/datasets/mg94-6t8b2j4pk/tables"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "parquet",
+      "requiresSubscription": false,
+      "contentUrl": "https://stanfordphs.redivis.com/datasets/mg94-6t8b2j4pk/tables"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "arrow",
+      "requiresSubscription": false,
+      "contentUrl": "https://stanfordphs.redivis.com/datasets/mg94-6t8b2j4pk/tables"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "SAS",
+      "requiresSubscription": false,
+      "contentUrl": "https://stanfordphs.redivis.com/datasets/mg94-6t8b2j4pk/tables"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "Stata",
+      "requiresSubscription": false,
+      "contentUrl": "https://stanfordphs.redivis.com/datasets/mg94-6t8b2j4pk/tables"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "SPSS",
+      "requiresSubscription": false,
+      "contentUrl": "https://stanfordphs.redivis.com/datasets/mg94-6t8b2j4pk/tables"
+    }
+  ],
+  "provider": {
+    "@type": "Organization",
+    "name": "Redivis",
+    "url": "https://redivis.com",
+    "logo": "https://storage.googleapis.com/redivis-static-production/7.12.4/images/icon-square-large.png"
+  }
+}

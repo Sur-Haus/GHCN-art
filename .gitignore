@@ -1,0 +1,23 @@
+# Large generated files
+*.png
+*.svg
+*.parquet
+*.gz
+
+# Data files (too large for git, regenerate with scripts)
+web/animation_data_dynamic.json
+
+# Scripts containing API tokens
+query_station_yearly_counts.py
+test_render.py
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+
+# Claude
+.claude/
