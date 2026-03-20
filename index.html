@@ -10,14 +10,25 @@
     background: #040408;
     overflow: hidden;
     display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-direction: row;
     height: 100vh;
     width: 100vw;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  /* --- Left panel: animation --- */
+  #viz-panel {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
   canvas { display: block; }
   #year-label {
-    position: fixed;
+    position: absolute;
     top: 32px;
     left: 0;
     right: 0;
@@ -30,7 +41,7 @@
     z-index: 10;
   }
   #loading {
-    position: fixed;
+    position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
@@ -39,13 +50,111 @@
     color: rgba(255, 255, 255, 0.15);
     z-index: 20;
   }
+
+  /* --- Right panel: metadata --- */
+  #info-panel {
+    width: 380px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 48px 40px;
+    border-left: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  #info-panel h1 {
+    font-size: 48px;
+    font-weight: 300;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+    margin-bottom: 6px;
+  }
+  #info-panel .subtitle {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.35);
+    margin-bottom: 32px;
+  }
+  #info-panel .description {
+    font-size: 15px;
+    line-height: 1.65;
+    color: rgba(255, 255, 255, 0.5);
+    margin-bottom: 36px;
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 40px;
+  }
+  .btn-primary {
+    display: inline-block;
+    padding: 12px 32px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: rgba(255, 255, 255, 0.85);
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-primary:hover { background: rgba(255, 255, 255, 0.14); }
+  .btn-secondary {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.4);
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  .btn-secondary:hover { color: rgba(255, 255, 255, 0.7); }
+  .logos {
+    display: flex;
+    gap: 16px;
+  }
+  .logo-placeholder {
+    width: 80px;
+    height: 48px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+  }
+
+  /* --- Mobile: stack vertically --- */
+  @media (max-width: 840px) {
+    body { flex-direction: column; overflow-y: auto; }
+    #viz-panel { min-height: 60vh; }
+    #info-panel {
+      width: 100%;
+      border-left: none;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 32px 24px;
+    }
+  }
 </style>
 </head>
 <body>
 
-<div id="year-label"></div>
-<div id="loading">loading stations...</div>
-<canvas id="canvas"></canvas>
+<div id="viz-panel">
+  <div id="year-label"></div>
+  <div id="loading">loading stations...</div>
+  <canvas id="canvas"></canvas>
+</div>
+
+<div id="info-panel">
+  <h1>258 Years</h1>
+  <div class="subtitle">US Weather Observation</div>
+  <p class="description">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Each circle represents one of 68,633 weather stations across the United States, positioned radially from the center outward by the date of its first observation. A station's size reflects its cumulative data volume, growing in real time as years pass, while its color shifts from cool to warm based on reporting density — a measure of how faithfully it observed.</p>
+  <div class="actions">
+    <a class="btn-primary" href="#">GPHR</a>
+    <a class="btn-secondary" href="#">Explore dataset</a>
+  </div>
+  <div class="logos">
+    <div class="logo-placeholder"></div>
+    <div class="logo-placeholder"></div>
+  </div>
+</div>
 
 <script>
 (async function() {
@@ -54,11 +163,12 @@
   const yearLabel = document.getElementById('year-label');
   const loadingEl = document.getElementById('loading');
 
-  // --- Sizing ---
+  // --- Sizing (fit to viz panel, not full window) ---
+  const vizPanel = document.getElementById('viz-panel');
   let W, H;
   function resize() {
-    W = window.innerWidth;
-    H = window.innerHeight;
+    W = vizPanel.clientWidth;
+    H = vizPanel.clientHeight;
     canvas.width = W * devicePixelRatio;
     canvas.height = H * devicePixelRatio;
     canvas.style.width = W + 'px';
@@ -153,7 +263,7 @@
     ctx.fillRect(0, 0, canvasW, canvasH);
 
     // Draw all visible stations
-    const screenLineWidth = 0.5 * dpr;
+    const baseLineWidth = 0.5 * dpr;
 
     for (let i = 0; i < visibleCount; i++) {
       const px = cx + sx[i] * scale;
@@ -165,7 +275,7 @@
       ctx.beginPath();
       ctx.arc(px, py, pr, 0, Math.PI * 2);
       ctx.strokeStyle = `rgb(${sR[i]},${sG[i]},${sB[i]})`;
-      ctx.lineWidth = screenLineWidth;
+      ctx.lineWidth = baseLineWidth * (1 + 0.5 * Math.min(sr[i] / data.max_node_r, 1));
       ctx.stroke();
     }
 
