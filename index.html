@@ -35,8 +35,21 @@
     text-align: center;
     font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
     font-size: 18px;
-    color: rgba(255, 255, 255, 0.25);
+    color: rgba(255, 255, 255, 0.85);
     letter-spacing: 0.15em;
+    pointer-events: none;
+    z-index: 10;
+  }
+  #measurement-count {
+    position: absolute;
+    top: 58px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.85);
+    letter-spacing: 0.08em;
     pointer-events: none;
     z-index: 10;
   }
@@ -138,6 +151,7 @@
 
 <div id="viz-panel">
   <div id="year-label"></div>
+  <div id="measurement-count"></div>
   <div id="loading">loading stations...</div>
   <canvas id="canvas"></canvas>
 </div>
@@ -161,6 +175,7 @@
   const canvas = document.getElementById('canvas');
   const ctx = canvas.getContext('2d');
   const yearLabel = document.getElementById('year-label');
+  const measurementEl = document.getElementById('measurement-count');
   const loadingEl = document.getElementById('loading');
 
   // --- Sizing (fit to viz panel, not full window) ---
@@ -188,36 +203,122 @@
   const maxNodeR = data.max_node_r;
   const yearMin = data.year_min;
   const yearMax = data.year_max;
+  const sizePower = data.size_power;
+  const sizeK = data.size_k;
+  const densityVmin = data.density_vmin;
+  const densityVmax = data.density_vmax;
+  const cmapRgb = data.cmap_rgb;  // array of [r,g,b] stops (0-1 range)
+  const globalCumulative = data.global_cumulative;  // [[year, total], ...]
 
-  // Unpack into typed arrays
+  // Unpack static layout data into typed arrays
   const sx = new Float32Array(N);
   const sy = new Float32Array(N);
-  const sr = new Float32Array(N);
-  const sR = new Uint8Array(N);
-  const sG = new Uint8Array(N);
-  const sB = new Uint8Array(N);
+  const srFinal = new Float32Array(N);  // final radius (for zoom calc)
   const sYear = new Float32Array(N);
+
+  // Per-station yearly data: array of {years: Int16Array, cumRows: Int32Array}
+  const stationYearly = new Array(N);
 
   for (let i = 0; i < N; i++) {
     const s = stations[i];
-    sx[i] = s[0]; sy[i] = s[1]; sr[i] = s[2];
-    sR[i] = s[3]; sG[i] = s[4]; sB[i] = s[5];
-    sYear[i] = s[6];
+    sx[i] = s[0]; sy[i] = s[1]; srFinal[i] = s[2];
+    sYear[i] = s[3];
+
+    const yd = s[4]; // [[year, cumRows], ...]
+    if (yd.length > 0) {
+      const years = new Int16Array(yd.length);
+      const cumRows = new Int32Array(yd.length);
+      for (let j = 0; j < yd.length; j++) {
+        years[j] = yd[j][0];
+        cumRows[j] = yd[j][1];
+      }
+      stationYearly[i] = { years, cumRows, len: yd.length };
+    } else {
+      stationYearly[i] = { years: new Int16Array(0), cumRows: new Int32Array(0), len: 0 };
+    }
   }
 
-  // --- Pre-compute extents for linear zoom ---
-  // First station's extent and final extent (all stations)
+  // Free the raw stations array to save memory
+  data.stations = null;
+
+  // --- Build colormap lookup table (256 entries) ---
+  const CMAP_SIZE = 256;
+  const cmapR = new Uint8Array(CMAP_SIZE);
+  const cmapG = new Uint8Array(CMAP_SIZE);
+  const cmapB = new Uint8Array(CMAP_SIZE);
+
+  // Interpolate between cmap stops
+  const nStops = cmapRgb.length;
+  for (let i = 0; i < CMAP_SIZE; i++) {
+    const t = i / (CMAP_SIZE - 1); // 0 to 1
+    const segPos = t * (nStops - 1);
+    const segIdx = Math.min(Math.floor(segPos), nStops - 2);
+    const segT = segPos - segIdx;
+    const c0 = cmapRgb[segIdx];
+    const c1 = cmapRgb[segIdx + 1];
+    cmapR[i] = Math.round((c0[0] + (c1[0] - c0[0]) * segT) * 255);
+    cmapG[i] = Math.round((c0[1] + (c1[1] - c0[1]) * segT) * 255);
+    cmapB[i] = Math.round((c0[2] + (c1[2] - c0[2]) * segT) * 255);
+  }
+
+  // --- Helper: get cumulative rows for station i at year y ---
+  // Binary search on the station's sparse yearly array
+  function getCumRowsAtYear(i, year) {
+    const sy = stationYearly[i];
+    if (sy.len === 0) return 0;
+    const years = sy.years;
+    const cumRows = sy.cumRows;
+
+    // If before first data year, return 0
+    if (year < years[0]) return 0;
+    // If after last data year, return final cumulative
+    if (year >= years[sy.len - 1]) return cumRows[sy.len - 1];
+
+    // Binary search for largest year <= target
+    let lo = 0, hi = sy.len - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (years[mid] <= year) lo = mid;
+      else hi = mid - 1;
+    }
+    return cumRows[lo];
+  }
+
+  // --- Helper: density to color index ---
+  function densityToColorIdx(logDens) {
+    const t = (logDens - densityVmin) / (densityVmax - densityVmin);
+    const clamped = Math.max(0, Math.min(1, t));
+    return Math.round(clamped * (CMAP_SIZE - 1));
+  }
+
+  // --- Helper: get global cumulative measurements at year ---
+  function getGlobalCumAtYear(year) {
+    if (globalCumulative.length === 0) return 0;
+    if (year < globalCumulative[0][0]) return 0;
+    if (year >= globalCumulative[globalCumulative.length - 1][0])
+      return globalCumulative[globalCumulative.length - 1][1];
+
+    let lo = 0, hi = globalCumulative.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (globalCumulative[mid][0] <= year) lo = mid;
+      else hi = mid - 1;
+    }
+    return globalCumulative[lo][1];
+  }
+
+  // --- Pre-compute extents for linear zoom (using final radii) ---
   let globalMaxExtent = 0;
   for (let i = 0; i < N; i++) {
-    const dist = Math.sqrt(sx[i] * sx[i] + sy[i] * sy[i]) + sr[i];
+    const dist = Math.sqrt(sx[i] * sx[i] + sy[i] * sy[i]) + srFinal[i];
     if (dist > globalMaxExtent) globalMaxExtent = dist;
   }
-  const firstExtent = Math.sqrt(sx[0] * sx[0] + sy[0] * sy[0]) + sr[0];
+  const firstExtent = Math.sqrt(sx[0] * sx[0] + sy[0] * sy[0]) + srFinal[0];
   const finalExtent = globalMaxExtent;
 
   // --- Animation parameters ---
   const ANIM_DURATION_MS = 45000;
-  const PADDING = 0.12;
+  const PADDING = 0.20;
 
   // Time mapping: power < 1 = fast start, slow end (more time for the busy modern era)
   function yearAtProgress(t) {
@@ -237,14 +338,17 @@
     const elapsed = timestamp - startTime;
     const progress = Math.min(elapsed / ANIM_DURATION_MS, 1.0);
     const currentYear = yearAtProgress(progress);
+    const currentYearInt = Math.floor(currentYear);
 
     // Advance visible count
     while (visibleCount < N && sYear[visibleCount] <= currentYear) {
       visibleCount++;
     }
 
-    // Update year label
-    yearLabel.textContent = Math.floor(currentYear);
+    // Update year label and measurement count
+    yearLabel.textContent = currentYearInt;
+    const totalMeasurements = getGlobalCumAtYear(currentYearInt);
+    measurementEl.textContent = totalMeasurements.toLocaleString() + ' measurements';
 
     // --- Strictly linear zoom: interpolate from first to final extent ---
     const currentViewExtent = (firstExtent + (finalExtent - firstExtent) * progress) / (1 - PADDING);
@@ -262,20 +366,33 @@
     ctx.fillStyle = '#040408';
     ctx.fillRect(0, 0, canvasW, canvasH);
 
-    // Draw all visible stations
+    // Draw all visible stations with dynamic size and color
     const baseLineWidth = 0.5 * dpr;
 
     for (let i = 0; i < visibleCount; i++) {
-      const px = cx + sx[i] * scale;
-      const py = cy + sy[i] * scale;
-      const pr = sr[i] * scale;
+      // Get cumulative rows at current year for this station
+      const cumRows = getCumRowsAtYear(i, currentYearInt);
+      if (cumRows <= 0) continue;
+
+      // Dynamic radius: same power 0.8 transform as Python
+      const dynRadius = Math.pow(cumRows, sizePower) * sizeK;
+      const pr = dynRadius * scale;
 
       if (pr < 0.3) continue;
 
+      // Dynamic color: density = cumRows / years active so far
+      const yearsActive = currentYearInt - Math.floor(sYear[i]) + 1;
+      const density = cumRows / Math.max(yearsActive, 1);
+      const logDens = Math.log10(Math.max(density, 1));
+      const cIdx = densityToColorIdx(logDens);
+
+      const px = cx + sx[i] * scale;
+      const py = cy + sy[i] * scale;
+
       ctx.beginPath();
       ctx.arc(px, py, pr, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgb(${sR[i]},${sG[i]},${sB[i]})`;
-      ctx.lineWidth = baseLineWidth * (1 + 0.5 * Math.min(sr[i] / data.max_node_r, 1));
+      ctx.strokeStyle = `rgb(${cmapR[cIdx]},${cmapG[cIdx]},${cmapB[cIdx]})`;
+      ctx.lineWidth = baseLineWidth * (1 + 0.5 * Math.min(dynRadius / maxNodeR, 1));
       ctx.stroke();
     }
 
